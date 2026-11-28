@@ -19,7 +19,9 @@ import { buscarClientePorTelefone, buscarRegioes } from "../services/Clientes";
 import { registrarVenda } from "../services/Vendas";
 import type { ClienteDetalhado } from "../types/clientes";
 import type { DadosFormularioCliente, OpcaoRegiao } from "../types/FormularioCliente";
-import type { BandeiraCartao, FormaPagamento, VendaRegistrada } from "../types/Vendas";
+import type { CartaoEscolhido } from "../types/Cartao";
+import type { FormaPagamento, VendaRegistrada } from "../types/Vendas";
+import { instrucaoDaMaquininha, pagaComCartao } from "../utils/Pagamento";
 import { formatarCentavos } from "../utils/FormatacaoMoeda";
 import {
   descontoEfetivoDoItem,
@@ -73,7 +75,7 @@ export function Atendimento() {
   const [enderecoId, setEnderecoId] = useState<string | null>(null);
   const [itens, setItens] = useState<ItemPedido[]>([]);
   const [pagamento, setPagamento] = useState<FormaPagamento>("pix");
-  const [bandeira, setBandeira] = useState<BandeiraCartao | null>(null);
+  const [cartao, setCartao] = useState<CartaoEscolhido | null>(null);
   const [observacao, setObservacao] = useState("");
   const [vendaRegistrada, setVendaRegistrada] = useState<VendaRegistrada | null>(null);
 
@@ -90,9 +92,8 @@ export function Atendimento() {
   }));
 
   const endereco = cliente?.enderecos.find((e) => e.id === enderecoId) ?? null;
-  const pagamentoCartao = pagamento === "credito" || pagamento === "debito";
-  const instrucaoMaquininha =
-    pagamentoCartao && bandeira ? `Levar máquina para cartão ${bandeira}` : null;
+  const pagamentoCartao = pagaComCartao(pagamento);
+  const instrucaoMaquininha = pagamentoCartao && cartao ? instrucaoDaMaquininha(cartao) : null;
   const observacaoEntrega = [observacao.trim(), instrucaoMaquininha]
     .filter((texto): texto is string => texto !== null && texto.length > 0)
     .join(" · ");
@@ -110,7 +111,7 @@ export function Atendimento() {
     setEnderecoId(principal?.id ?? null);
     setItens([]);
     setPagamento("pix");
-    setBandeira(null);
+    setCartao(null);
     setObservacao("");
     setEtapa(1);
     setModal(null);
@@ -211,7 +212,7 @@ export function Atendimento() {
       !cliente ||
       !endereco ||
       itens.length === 0 ||
-      (pagamentoCartao && !bandeira) ||
+      (pagamentoCartao && !cartao) ||
       (pagamento === "gas_do_povo" && !temBotijaoP13)
     ) return;
 
@@ -222,6 +223,7 @@ export function Atendimento() {
         clienteId: cliente.id,
         enderecoId: endereco.id,
         pagamento,
+        cartao: pagamentoCartao ? cartao : null,
         observacaoEntregador: observacaoEntrega,
         itens: itens.map((item) => ({
           produtoId: item.produto.id,
@@ -334,8 +336,8 @@ export function Atendimento() {
                   pagamento={pagamento}
                   temBotijaoP13={temBotijaoP13}
                   aoAlterarPagamento={setPagamento}
-                  bandeira={bandeira}
-                  aoAlterarBandeira={setBandeira}
+                  cartao={cartao}
+                  aoAlterarCartao={setCartao}
                   observacao={observacao}
                   aoAlterarObservacao={setObservacao}
                 />
@@ -471,7 +473,7 @@ export function Atendimento() {
                 venda.executando ||
                 itens.length === 0 ||
                 !endereco ||
-                (pagamentoCartao && !bandeira) ||
+                (pagamentoCartao && !cartao) ||
                 (pagamento === "gas_do_povo" && !temBotijaoP13)
               }
               className={classeBotaoPrimario}
