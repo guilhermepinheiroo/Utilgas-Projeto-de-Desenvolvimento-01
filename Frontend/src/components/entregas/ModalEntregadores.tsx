@@ -9,7 +9,7 @@ import {
 import { mensagemDeErro } from "../../services/Api";
 import type { Entregador } from "../../types/Entregas";
 import { formatarCpfCnpj, soDigitos } from "../../utils/Documentos";
-import { formatarTelefone } from "../../utils/FormatacaoTelefone";
+import { digitosDoTelefone, formatarTelefone } from "../../utils/FormatacaoTelefone";
 
 type Tela = "lista" | "formulario" | "confirmacao";
 type TipoVeiculo = "Moto" | "Carro" | "Caminhão";
@@ -348,7 +348,7 @@ export function ModalEntregadores({
                     type="tel"
                     inputMode="numeric"
                     value={formatarTelefone(telefone)}
-                    onChange={(e) => setTelefone(soDigitos(e.target.value).slice(0, 11))}
+                    onChange={(e) => setTelefone(digitosDoTelefone(e.target.value))}
                     required
                     placeholder="(53) 99876-5432"
                     className="h-10 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-verde-painel focus:ring-2 focus:ring-verde-painel/15"
