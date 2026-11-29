@@ -20,7 +20,7 @@ Sistema web para uma revenda de gás: atendimento por telefone, vendas, portaria
 6. [Fluxo de trabalho com Git](#6-fluxo-de-trabalho-com-git)
 7. [Estrutura e responsabilidades](#7-estrutura-e-responsabilidades)
 8. [Escopo da entrega (04/11/2026)](#8-escopo-da-entrega-04112026)
-9. [Deploy da API (Render)](#9-deploy-da-api-render)
+9. [Deploy (Render)](#9-deploy-render)
 10. [Problemas comuns](#10-problemas-comuns)
 
 ---
@@ -340,31 +340,44 @@ Tabelas: `perfis`, `regioes`, `clientes`, `enderecos`, `produtos`, `vendas`, `it
 
 ---
 
-## 9. Deploy da API (Render)
+## 9. Deploy (Render)
 
-A API roda em Docker (`backend/Dockerfile`). O `render.yaml`, na raiz, descreve o serviço para o [Render](https://render.com) no plano gratuito. O banco continua sendo o projeto Supabase do time.
+O `render.yaml`, na raiz, descreve dois serviços no plano gratuito do [Render](https://render.com):
+
+- **`utilgas-api`**: a API, em Docker (`backend/Dockerfile`).
+- **`utilgas-web`**: o front, publicado como site estático (`npm ci && npm run build` em `Frontend/`).
+
+O banco continua sendo o projeto Supabase do time.
+
+### Antes da primeira vez
+
+- Todas as migrations da `main` aplicadas no Supabase (Supabase → Database → Migrations).
+- Pelo menos um usuário cadastrado para entrar no sistema.
 
 ### Primeira vez
 
-1. A conta do Render que criar o serviço precisa enxergar este repositório pelo GitHub. Como o repositório é do Guilherme, o mais simples é ele criar o serviço (ou instalar o app do Render no repositório). Sem isso, dá para usar a opção "Public Git Repository", mas sem deploy automático a cada push.
-2. No Render: **New → Blueprint**, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e pede três valores:
+1. A conta do Render que criar os serviços precisa enxergar este repositório pelo GitHub. Como o repositório é do Guilherme, o mais simples é ele criar (ou instalar o app do Render no repositório).
+2. No Render: **New → Blueprint**, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e pede quatro valores. Os endereços `onrender.com` saem do nome de cada serviço:
 
-   | Variável | Valor |
-   |---|---|
-   | `SUPABASE_URL` | URL do projeto (Supabase → Project Settings → API) |
-   | `SUPABASE_SERVICE_KEY` | Chave secret / service_role. **Segredo:** fica só no painel do Render, nunca no Git |
-   | `CORS_ORIGINS` | Endereço do front publicado (vários separados por vírgula). Para usar o front local com a API publicada, inclua `http://localhost:5173` |
+   | Serviço | Variável | Valor |
+   |---|---|---|
+   | `utilgas-api` | `SUPABASE_URL` | URL do projeto (Supabase → Project Settings → API) |
+   | `utilgas-api` | `SUPABASE_SERVICE_KEY` | Chave secret / service_role. **Segredo:** fica só no painel do Render, nunca no Git |
+   | `utilgas-api` | `CORS_ORIGINS` | `https://utilgas-web.onrender.com`. Para usar o front local com a API publicada, acrescente `,http://localhost:5173` |
+   | `utilgas-web` | `VITE_API_URL` | `https://utilgas-api.onrender.com` |
 
-3. Quando o build terminar, abra `https://<nome-do-serviço>.onrender.com/health` (deve responder `{"status":"ok"}`) e `/docs`.
-4. No front publicado, `VITE_API_URL` recebe esse endereço.
+3. Quando os dois builds terminarem, confira o endereço de cada serviço no topo da página dele. Se o Render tiver acrescentado um sufixo (acontece quando o nome já existe), corrija os valores:
+   - `CORS_ORIGINS` na `utilgas-api`: a API publica de novo sozinha.
+   - `VITE_API_URL` na `utilgas-web`, e depois **Manual Deploy → Deploy latest commit**. O front só lê esse endereço durante o build.
+4. Abra `https://utilgas-api.onrender.com/health` (deve responder `{"status":"ok"}`), depois o front, e entre no sistema.
 
 ### No dia a dia
 
-- Cada push na `main` publica a API de novo. Por isso, um PR com migration só entra na `main` depois que a migration foi aplicada no Supabase.
-- No plano gratuito a API "dorme" depois de 15 minutos sem acesso e leva cerca de 1 minuto para acordar: abra o `/health` um pouco antes de apresentar.
-- São 750 horas por mês, o suficiente para um serviço ligado o mês inteiro.
+- Cada push na `main` publica a API e o front de novo. Por isso, um PR com migration só entra na `main` depois que a migration foi aplicada no Supabase.
+- No plano gratuito a API "dorme" depois de 15 minutos sem acesso e leva cerca de 1 minuto para acordar: abra o `/health` um pouco antes de apresentar. O front não dorme.
+- São 750 horas por mês, o suficiente para a API ligada o mês inteiro.
 
-### Rodar a mesma imagem localmente (precisa de Docker)
+### Rodar a imagem da API localmente (precisa de Docker)
 
 ```bash
 docker build -t utilgas-api backend
