@@ -28,7 +28,6 @@ router = APIRouter(prefix="/vendas", tags=["Vendas"])
 
 SELECT_VENDA = (
     "*, clientes(nome, cpf_cnpj, telefone), "
-    "maquininhas(nome), bandeiras(nome), "
     "itens_venda(*, produtos(nome, categoria)), "
     "entregas(id, status, entregador_id, enderecos(regioes(nome)))"
 )
