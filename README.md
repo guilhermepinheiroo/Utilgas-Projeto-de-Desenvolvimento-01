@@ -305,6 +305,7 @@ git push -u origin feature/nome-da-tarefa
 |---|---|---|
 | Clientes | `/clientes`, `/clientes/por-telefone/{tel}`, endereços, inadimplência (`GET /clientes/inadimplentes`, `POST` e `DELETE /clientes/{id}/inadimplente`) | Back-end 1 |
 | Vendas | `POST /vendas`, `GET /vendas` | Back-end 1 |
+| Gás do Povo | `GET /gas-do-povo/a-receber`, `/gas-do-povo/precos` (preço de referência). Só administrador | Back-end 1 |
 | Produtos e Estoque | `/produtos`, `/estoque/*` | Back-end 2 |
 | Entregas | `/entregas`, `/entregadores`, `/regioes` | Back-end 2 |
 | Dashboard | `/dashboard/*` (somente leitura) | Back-end 2 |
@@ -327,7 +328,7 @@ A conversão entre o formato da API e o do front fica em `Frontend/src/services/
 
 ### Banco de dados
 
-Tabelas: `perfis`, `regioes`, `clientes`, `enderecos`, `produtos`, `vendas`, `itens_venda`, `movimentacoes_estoque`, `entregadores`, `entregas`. O RLS está ligado em todas, sem policies: o acesso é feito somente pela API (service role).
+Tabelas: `perfis`, `regioes`, `clientes`, `enderecos`, `produtos`, `vendas`, `itens_venda`, `movimentacoes_estoque`, `entregadores`, `entregas`, `precos_gas_do_povo`. O RLS está ligado em todas, sem policies: o acesso é feito somente pela API (service role).
 
 ---
 

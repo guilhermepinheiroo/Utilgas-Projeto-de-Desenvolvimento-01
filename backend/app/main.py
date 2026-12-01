@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.dashboard.router import router as dashboard_router
 from app.entregas.router import entregadores_router, regioes_router
 from app.entregas.router import router as entregas_router
+from app.gas_do_povo.router import router as gas_do_povo_router
 from app.pagamentos.router import bandeiras_router, maquininhas_router
 from app.produtos.router import estoque_router
 from app.produtos.router import router as produtos_router
@@ -55,5 +56,6 @@ for r in (
     maquininhas_router,
     bandeiras_router,
     dashboard_router,
+    gas_do_povo_router,
 ):
     app.include_router(r, dependencies=protegido)
