@@ -12,7 +12,7 @@ import type {
 } from "../types/FormularioCliente";
 import { criarEnderecoVazio } from "../types/FormularioCliente";
 import { formatarCep, formatarCpfCnpj, soDigitos } from "../utils/Documentos";
-import { formatarTelefone } from "../utils/FormatacaoTelefone";
+import { digitosDoTelefone, formatarTelefone } from "../utils/FormatacaoTelefone";
 import iconeSetaEsquerda from "../assets/icon-seta-esquerda.png";
 import iconeSetaDireita from "../assets/icon-seta-direita.png";
 import iconerelogio from "../assets/icon-relogio.png";
@@ -144,7 +144,7 @@ export function ModalCliente({
               <CampoRotulado
                 rotulo="Telefone / Whatsapp"
                 valor={formatarTelefone(dados.whatsapp)}
-                aoAlterar={(valor) => alterar({ whatsapp: soDigitos(valor).slice(0, 11) })}
+                aoAlterar={(valor) => alterar({ whatsapp: digitosDoTelefone(valor) })}
                 inputMode="tel"
                 readOnly={novo}
                 autoComplete="off"

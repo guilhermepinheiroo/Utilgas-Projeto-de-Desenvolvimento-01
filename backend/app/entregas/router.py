@@ -8,6 +8,7 @@ from supabase import Client
 
 from app.core.auth import get_current_user, get_db
 from app.core.db_errors import chamar_rpc
+from app.core.telefone import telefone_nacional
 from app.core.tempo import agora, meia_noite, para_iso_utc
 from app.entregas.schemas import (
     EntregadorCreate,
@@ -244,7 +245,7 @@ def _dados_entregador(campos: dict) -> dict:
     if not nome:
         raise HTTPException(422, "Nome obrigatório")
 
-    telefone = re.sub(r"\D", "", campos.get("telefone") or "")
+    telefone = telefone_nacional(campos.get("telefone"))
     if len(telefone) not in (10, 11):
         raise HTTPException(422, "Telefone deve ter DDD + número (10 ou 11 dígitos)")
 
