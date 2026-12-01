@@ -1,11 +1,6 @@
+import type { CartaoEscolhido, CartaoUsado } from "./Cartao";
+
 export type FormaPagamento = "pix" | "dinheiro" | "debito" | "credito" | "gas_do_povo";
-export type BandeiraCartao =
-  | "Mastercard"
-  | "Visa"
-  | "Elo"
-  | "Hipercard"
-  | "Amex"
-  | "Banrisul";
 export type StatusVenda = "pago" | "pendente" | "cancelado";
 export type OrigemVenda = "portaria" | "entrega";
 export type PeriodoVendas = "hoje" | "ontem" | "7dias" | "30dias" | "mes";
@@ -45,6 +40,7 @@ export interface RegistroVenda {
   itens: ProdutoVendido[];
   dataHora: string; // ISO com fuso
   pagamento: FormaPagamento;
+  cartao: CartaoUsado | null;
   status: StatusVenda;
   subtotalCentavos: number;
   descontoCentavos: number;
@@ -75,6 +71,7 @@ export interface NovaVenda {
   clienteId: string | null;
   enderecoId: string | null;
   pagamento: FormaPagamento;
+  cartao?: CartaoEscolhido | null;
   observacaoEntregador?: string;
   itens: ItemNovaVenda[];
 }

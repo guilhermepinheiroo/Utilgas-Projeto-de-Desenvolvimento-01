@@ -22,6 +22,8 @@ interface VendaApi {
   cliente_nome: string | null;
   cliente_cpf: string | null;
   forma_pagamento: FormaApi;
+  maquininha_nome: string | null;
+  bandeira_nome: string | null;
   subtotal: number;
   desconto: number;
   taxa_entrega: number;
@@ -113,6 +115,10 @@ function vendaDeApi(v: VendaApi): RegistroVenda {
     })),
     dataHora: v.criado_em,
     pagamento: formaDeApi[v.forma_pagamento],
+    cartao:
+      v.maquininha_nome || v.bandeira_nome
+        ? { maquininha: v.maquininha_nome, bandeira: v.bandeira_nome }
+        : null,
     status: statusDeApi[v.status],
     subtotalCentavos: paraCentavos(v.subtotal),
     descontoCentavos: paraCentavos(v.desconto),
@@ -175,6 +181,8 @@ export async function registrarVenda(venda: NovaVenda): Promise<VendaRegistrada>
     cliente_id: venda.clienteId ? Number(venda.clienteId) : null,
     endereco_id: venda.enderecoId ? Number(venda.enderecoId) : null,
     forma_pagamento: formaParaApi[venda.pagamento],
+    maquininha_id: venda.cartao ? Number(venda.cartao.maquininha.id) : null,
+    bandeira_id: venda.cartao ? Number(venda.cartao.bandeira.id) : null,
     observacao_entregador: venda.observacaoEntregador?.trim() || null,
     itens: venda.itens.map((item) => ({
       produto_id: Number(item.produtoId),

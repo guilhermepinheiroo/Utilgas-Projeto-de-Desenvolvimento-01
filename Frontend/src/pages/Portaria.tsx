@@ -2,14 +2,17 @@ import { useMemo, useState } from "react";
 import { CampoBusca } from "../components/CampoBusca";
 import { Dialogo } from "../components/Dialogo";
 import { ModalSelecionarCliente } from "../components/ModalSelecionarCliente";
+import { ModalCartao } from "../components/pagamento/ModalCartao";
 import { iconeDaCategoria } from "../constants/IconesEstoque";
 import { useProdutos } from "../hooks/UseProdutos";
 import { useAcao } from "../hooks/UsenAcao";
 import { registrarVenda } from "../services/Vendas";
+import type { CartaoEscolhido } from "../types/Cartao";
 import type { Cliente } from "../types/clientes";
 import type { CategoriaProduto, Produto } from "../types/Produtos";
 import type { FormaPagamento } from "../types/Vendas";
 import { formatarCentavos } from "../utils/FormatacaoMoeda";
+import { pagaComCartao } from "../utils/Pagamento";
 import { normalizar } from "../utils/Texto";
 import {
   descontoEfetivoDoItem,
@@ -88,6 +91,10 @@ export function Portaria() {
   const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [pagamento, setPagamento] = useState<FormaPagamento>("pix");
+  const [cartao, setCartao] = useState<CartaoEscolhido | null>(null);
+  const [formaCartaoPendente, setFormaCartaoPendente] = useState<"credito" | "debito" | null>(
+    null
+  );
   const [modalClienteAberto, setModalClienteAberto] = useState(false);
   const [modalCancelamentoAberto, setModalCancelamentoAberto] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
@@ -148,6 +155,23 @@ export function Portaria() {
     setCarrinho([]);
     setCliente(null);
     setPagamento("pix");
+    setCartao(null);
+  }
+
+  function escolherForma(forma: FormaPagamento) {
+    if (pagaComCartao(forma)) {
+      setFormaCartaoPendente(forma);
+      return;
+    }
+    setPagamento(forma);
+    setCartao(null);
+  }
+
+  function confirmarCartao(escolhido: CartaoEscolhido) {
+    if (!formaCartaoPendente) return;
+    setPagamento(formaCartaoPendente);
+    setCartao(escolhido);
+    setFormaCartaoPendente(null);
   }
 
   function atualizarCarrinho(novosItens: ItemCarrinho[]) {
@@ -166,6 +190,10 @@ export function Portaria() {
       setMensagem("Adicione um botijão P13 para usar o pagamento Gás do Povo.");
       return;
     }
+    if (pagaComCartao(pagamento) && !cartao) {
+      setMensagem("Escolha a bandeira e a maquininha do cartão.");
+      return;
+    }
 
     let numero = 0;
     let totalVenda = 0;
@@ -175,6 +203,7 @@ export function Portaria() {
         clienteId: cliente?.id ?? null,
         enderecoId: null,
         pagamento,
+        cartao: pagaComCartao(pagamento) ? cartao : null,
         itens: carrinho.map((item) => ({
           produtoId: item.produto.id,
           quantidade: item.quantidade,
@@ -454,7 +483,7 @@ export function Portaria() {
                       value={forma.id}
                       checked={pagamento === forma.id}
                       disabled={desabilitada}
-                      onChange={() => setPagamento(forma.id)}
+                      onChange={() => escolherForma(forma.id)}
                       className="absolute right-2 top-2 accent-sidebar"
                     />
                     <img src={forma.icone} alt="" className="size-4 object-contain" />
@@ -467,6 +496,24 @@ export function Portaria() {
               <p className="mt-2 text-[10px] text-neutral-500">
                 Adicione um botijão P13 para habilitar o Gás do Povo.
               </p>
+            )}
+            {pagaComCartao(pagamento) && cartao && (
+              <div
+                role="status"
+                className="mt-2 flex items-center justify-between gap-2 rounded-md bg-[#dce7df] px-3 py-2 text-[10px] text-sidebar"
+              >
+                <span>
+                  Cartão <strong>{cartao.bandeira.nome}</strong> na maquininha{" "}
+                  <strong>{cartao.maquininha.nome}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFormaCartaoPendente(pagamento)}
+                  className="shrink-0 font-semibold underline hover:no-underline"
+                >
+                  Trocar
+                </button>
+              </div>
             )}
             {pagamento === "gas_do_povo" && (
               <p
@@ -539,6 +586,14 @@ export function Portaria() {
           </button>
         </div>
       </Dialogo>
+
+      <ModalCartao
+        aberto={formaCartaoPendente !== null}
+        naEntrega={false}
+        inicial={cartao}
+        aoFechar={() => setFormaCartaoPendente(null)}
+        aoConfirmar={confirmarCartao}
+      />
     </div>
   );
 }
