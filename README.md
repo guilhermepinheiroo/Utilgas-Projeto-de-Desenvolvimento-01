@@ -20,7 +20,8 @@ Sistema web para uma revenda de gás: atendimento por telefone, vendas, portaria
 6. [Fluxo de trabalho com Git](#6-fluxo-de-trabalho-com-git)
 7. [Estrutura e responsabilidades](#7-estrutura-e-responsabilidades)
 8. [Escopo da entrega (04/11/2026)](#8-escopo-da-entrega-04112026)
-9. [Problemas comuns](#9-problemas-comuns)
+9. [Deploy (Render)](#9-deploy-render)
+10. [Problemas comuns](#10-problemas-comuns)
 
 ---
 
@@ -339,7 +340,53 @@ Tabelas: `perfis`, `regioes`, `clientes`, `enderecos`, `produtos`, `vendas`, `it
 
 ---
 
-## 9. Problemas comuns
+## 9. Deploy (Render)
+
+O `render.yaml`, na raiz, descreve dois serviços no plano gratuito do [Render](https://render.com):
+
+- **`utilgas-api`**: a API, em Docker (`backend/Dockerfile`).
+- **`utilgas-web`**: o front, publicado como site estático (`npm ci && npm run build` em `Frontend/`).
+
+O banco continua sendo o projeto Supabase do time.
+
+### Antes da primeira vez
+
+- Todas as migrations da `main` aplicadas no Supabase (Supabase → Database → Migrations).
+- Pelo menos um usuário cadastrado para entrar no sistema.
+
+### Primeira vez
+
+1. A conta do Render que criar os serviços precisa enxergar este repositório pelo GitHub. Como o repositório é do Guilherme, o mais simples é ele criar (ou instalar o app do Render no repositório).
+2. No Render: **New → Blueprint**, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e pede quatro valores. Os endereços `onrender.com` saem do nome de cada serviço:
+
+   | Serviço | Variável | Valor |
+   |---|---|---|
+   | `utilgas-api` | `SUPABASE_URL` | URL do projeto (Supabase → Project Settings → API) |
+   | `utilgas-api` | `SUPABASE_SERVICE_KEY` | Chave secret / service_role. **Segredo:** fica só no painel do Render, nunca no Git |
+   | `utilgas-api` | `CORS_ORIGINS` | `https://utilgas-web.onrender.com`. Para usar o front local com a API publicada, acrescente `,http://localhost:5173` |
+   | `utilgas-web` | `VITE_API_URL` | `https://utilgas-api.onrender.com` |
+
+3. Quando os dois builds terminarem, confira o endereço de cada serviço no topo da página dele. Se o Render tiver acrescentado um sufixo (acontece quando o nome já existe), corrija os valores:
+   - `CORS_ORIGINS` na `utilgas-api`: a API publica de novo sozinha.
+   - `VITE_API_URL` na `utilgas-web`, e depois **Manual Deploy → Deploy latest commit**. O front só lê esse endereço durante o build.
+4. Abra `https://utilgas-api.onrender.com/health` (deve responder `{"status":"ok"}`), depois o front, e entre no sistema.
+
+### No dia a dia
+
+- Cada push na `main` publica a API e o front de novo. Por isso, um PR com migration só entra na `main` depois que a migration foi aplicada no Supabase.
+- No plano gratuito a API "dorme" depois de 15 minutos sem acesso e leva cerca de 1 minuto para acordar: abra o `/health` um pouco antes de apresentar. O front não dorme.
+- São 750 horas por mês, o suficiente para a API ligada o mês inteiro.
+
+### Rodar a imagem da API localmente (precisa de Docker)
+
+```bash
+docker build -t utilgas-api backend
+docker run --rm -p 8000:8000 --env-file backend/.env utilgas-api
+```
+
+---
+
+## 10. Problemas comuns
 
 **`bash: .venv/bin/activate: No such file or directory`** (Windows)
 No Windows o caminho é `source .venv/Scripts/activate`.
