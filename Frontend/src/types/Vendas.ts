@@ -46,6 +46,7 @@ export interface RegistroVenda {
   descontoCentavos: number;
   taxaEntregaCentavos: number;
   totalCentavos: number;
+  valorCaixaCentavos: number | null;
   entrega: EntregaDaVenda | null;
 }
 

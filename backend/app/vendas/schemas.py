@@ -84,6 +84,7 @@ class VendaOut(BaseModel):
     desconto: float
     taxa_entrega: float
     total: float
+    valor_caixa: float | None = None
     status: StatusVenda
     itens: list[ItemVendaOut]
     entrega: EntregaCriada | None = None

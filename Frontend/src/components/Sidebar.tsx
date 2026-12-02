@@ -64,9 +64,16 @@ function PerfilUsuario() {
         <p title={usuario.nome} className="truncate text-[11px] font-semibold text-white">
           {usuario.nome}
         </p>
-        <p className="text-[10px] text-white/60">
-          {usuario.papel === "admin" ? "Administrador" : "Operador"}
-        </p>
+        {usuario.papel === "admin" ? (
+          <NavLink
+            to="/admin"
+            className="text-[10px] text-white/70 underline-offset-2 hover:text-white hover:underline"
+          >
+            Administrador
+          </NavLink>
+        ) : (
+          <p className="text-[10px] text-white/60">Operador</p>
+        )}
       </div>
       <button
         type="button"

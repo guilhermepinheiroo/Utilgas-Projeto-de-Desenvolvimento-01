@@ -70,6 +70,7 @@ def _venda_out(row: dict) -> VendaOut:
         desconto=row["desconto"],
         taxa_entrega=row["taxa_entrega"],
         total=row["total"],
+        valor_caixa=row.get("valor_caixa"),
         status=row["status"],
         itens=[
             ItemVendaOut(

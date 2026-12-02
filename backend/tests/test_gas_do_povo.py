@@ -15,7 +15,7 @@ ATENDENTE = {**DONO, "nome": "Ana", "papel": "operador"}
 PRECO = {
     "id": 2,
     "valor": 110.5,
-    "vigente_desde": "2026-12-01",
+    "vigente_desde": "2026-12-03",
     "criado_em": "2026-11-29T15:00:00+00:00",
 }
 
@@ -171,26 +171,29 @@ def test_lista_precos_do_mais_recente_para_o_mais_antigo(api):
     assert banco.argumentos("order") == [("vigente_desde",)]
 
 
-def test_cadastrar_preco_grava_quem_cadastrou(api):
+def test_cadastrar_preco_grava_quem_cadastrou(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
     banco = usar(BancoFalso([PRECO]))
 
     resposta = api.post(
-        "/gas-do-povo/precos", json={"valor": "110.50", "vigente_desde": "2026-12-01"}
+        "/gas-do-povo/precos", json={"valor": "110.50", "vigente_desde": "2026-12-03"}
     )
 
     assert resposta.status_code == 201, resposta.text
     assert resposta.json()["valor"] == 110.5
     assert banco.argumentos("insert") == [
-        ({"valor": 110.5, "vigente_desde": "2026-12-01", "usuario_id": DONO["id"]},)
+        ({"valor": 110.5, "vigente_desde": "2026-12-03", "usuario_id": DONO["id"]},)
     ]
 
 
 @pytest.mark.parametrize(
     "corpo",
     [
-        pytest.param({"valor": 0, "vigente_desde": "2026-12-01"}, id="zero"),
-        pytest.param({"valor": -5, "vigente_desde": "2026-12-01"}, id="negativo"),
-        pytest.param({"valor": "110.555", "vigente_desde": "2026-12-01"}, id="tres-casas"),
+        pytest.param({"valor": 0, "vigente_desde": "2026-12-03"}, id="zero"),
+        pytest.param({"valor": -5, "vigente_desde": "2026-12-03"}, id="negativo"),
+        pytest.param({"valor": "110.555", "vigente_desde": "2026-12-03"}, id="tres-casas"),
         pytest.param({"valor": 110}, id="sem-data"),
     ],
 )
@@ -200,24 +203,44 @@ def test_cadastrar_preco_invalido_da_422(api, corpo):
     assert banco.chamadas == []
 
 
-def test_cadastrar_preco_com_data_repetida_da_409(api):
+def test_cadastrar_preco_com_data_repetida_da_409(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
     usar(BancoFalso(duplicado()))
 
-    resposta = api.post("/gas-do-povo/precos", json={"valor": 120, "vigente_desde": "2026-12-01"})
+    resposta = api.post("/gas-do-povo/precos", json={"valor": 120, "vigente_desde": "2026-12-03"})
 
     assert resposta.status_code == 409
-    assert "01/12/2026" in resposta.json()["detail"]
+    assert "03/12/2026" in resposta.json()["detail"]
 
 
-def test_corrigir_preco_grava_so_o_que_mudou(api):
-    banco = usar(BancoFalso([{**PRECO, "valor": 112}]))
+def test_corrigir_preco_grava_so_o_que_mudou(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
+    banco = usar(BancoFalso([PRECO], [{**PRECO, "valor": 112}]))
 
     resposta = api.patch("/gas-do-povo/precos/2", json={"valor": 112})
 
     assert resposta.status_code == 200, resposta.text
     assert resposta.json()["valor"] == 112
     assert banco.argumentos("update") == [({"valor": 112.0, "usuario_id": DONO["id"]},)]
-    assert banco.argumentos("eq") == [("id", 2)]
+    assert banco.argumentos("eq") == [("id", 2), ("id", 2)]
+
+
+def test_corrigir_preco_vigente_e_bloqueado(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
+    banco = usar(
+        BancoFalso([{"id": 1, "vigente_desde": "2026-12-01"}])
+    )
+
+    resposta = api.patch("/gas-do-povo/precos/1", json={"valor": 112})
+
+    assert resposta.status_code == 422
+    assert banco.argumentos("update") == []
 
 
 def test_corrigir_preco_inexistente_da_404(api):
@@ -225,16 +248,47 @@ def test_corrigir_preco_inexistente_da_404(api):
     assert api.patch("/gas-do-povo/precos/99", json={"valor": 112}).status_code == 404
 
 
-def test_corrigir_preco_sem_campos_da_422(api):
-    banco = usar(BancoFalso())
+def test_corrigir_preco_sem_campos_da_422(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
+    banco = usar(BancoFalso([PRECO]))
     assert api.patch("/gas-do-povo/precos/2", json={"valor": None}).status_code == 422
-    assert banco.chamadas == []
+    assert banco.argumentos("update") == []
 
 
-def test_corrigir_para_data_que_ja_tem_preco_da_409(api):
-    usar(BancoFalso(duplicado()))
+def test_corrigir_para_data_que_ja_tem_preco_da_409(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
+    usar(BancoFalso([PRECO], duplicado()))
 
-    resposta = api.patch("/gas-do-povo/precos/2", json={"vigente_desde": "2026-06-01"})
+    resposta = api.patch("/gas-do-povo/precos/2", json={"vigente_desde": "2026-12-04"})
 
     assert resposta.status_code == 409
-    assert "01/06/2026" in resposta.json()["detail"]
+    assert "04/12/2026" in resposta.json()["detail"]
+
+
+def test_preco_vigente_pode_ser_consultado_por_operador(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 4, 10, 0, tzinfo=FUSO)
+    )
+    app.dependency_overrides[get_current_user] = lambda: ATENDENTE
+    usar(BancoFalso([PRECO]))
+
+    resposta = api.get("/gas-do-povo/preco-vigente")
+
+    assert resposta.status_code == 200
+    assert resposta.json()["valor"] == 110.5
+
+
+def test_preco_passado_nao_pode_ser_cadastrado(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.gas_do_povo.router.agora", lambda: datetime(2026, 12, 2, 10, 0, tzinfo=FUSO)
+    )
+    banco = usar(BancoFalso())
+
+    resposta = api.post("/gas-do-povo/precos", json={"valor": 120, "vigente_desde": "2026-12-01"})
+
+    assert resposta.status_code == 422
+    assert banco.chamadas == []

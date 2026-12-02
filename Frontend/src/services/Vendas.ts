@@ -28,6 +28,7 @@ interface VendaApi {
   desconto: number;
   taxa_entrega: number;
   total: number;
+  valor_caixa: number | null;
   status: StatusApi;
   itens: {
     produto_id: number;
@@ -124,6 +125,7 @@ function vendaDeApi(v: VendaApi): RegistroVenda {
     descontoCentavos: paraCentavos(v.desconto),
     taxaEntregaCentavos: paraCentavos(v.taxa_entrega),
     totalCentavos: paraCentavos(v.total),
+    valorCaixaCentavos: v.valor_caixa !== null ? paraCentavos(v.valor_caixa) : null,
     entrega: v.entrega && {
       id: String(v.entrega.id),
       status: v.entrega.status,

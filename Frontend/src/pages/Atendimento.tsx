@@ -16,6 +16,7 @@ import { ModalCliente } from "../components/ModalClientes";
 import { useAcao } from "../hooks/UsenAcao";
 import { useConsulta } from "../hooks/UseConsulta";
 import { buscarClientePorTelefone, buscarRegioes } from "../services/Clientes";
+import { buscarPrecoGasDoPovoVigente } from "../services/GasDoPovo";
 import { registrarVenda } from "../services/Vendas";
 import type { ClienteDetalhado } from "../types/clientes";
 import type { DadosFormularioCliente, OpcaoRegiao } from "../types/FormularioCliente";
@@ -83,6 +84,11 @@ export function Atendimento() {
   const salvamento = useAcao();
   const venda = useAcao();
   const consultaRegioes = useConsulta(buscarRegioes, "atendimento-regioes");
+  const consultaPrecoGasPovo = useConsulta(
+    buscarPrecoGasDoPovoVigente,
+    "atendimento-preco-gas-do-povo",
+    60_000
+  );
   const regiaoPadrao =
     consultaRegioes.dados?.find((regiao) => regiao.nome.toLocaleLowerCase("pt-BR") === "centro")
       ?.id ?? consultaRegioes.dados?.[0]?.id;
@@ -104,6 +110,13 @@ export function Atendimento() {
     cliente !== null && endereco !== null && itens.length > 0,
   ];
   const temBotijaoP13 = itens.some((item) => ehBotijaoP13(item.produto));
+  const quantidadeP13 = itens
+    .filter((item) => ehBotijaoP13(item.produto))
+    .reduce((total, item) => total + item.quantidade, 0);
+  const valorEstimadoCaixa =
+    consultaPrecoGasPovo.dados?.valorCentavos !== undefined
+      ? consultaPrecoGasPovo.dados.valorCentavos * quantidadeP13
+      : null;
 
   function iniciarVenda(c: ClienteDetalhado) {
     setCliente(c);
@@ -335,6 +348,9 @@ export function Atendimento() {
                 <EtapaPagamento
                   pagamento={pagamento}
                   temBotijaoP13={temBotijaoP13}
+                  precoGasPovoCentavos={consultaPrecoGasPovo.dados?.valorCentavos ?? null}
+                  carregandoPrecoGasPovo={consultaPrecoGasPovo.carregando}
+                  erroPrecoGasPovo={consultaPrecoGasPovo.erro}
                   aoAlterarPagamento={setPagamento}
                   cartao={cartao}
                   aoAlterarCartao={setCartao}
@@ -396,8 +412,24 @@ export function Atendimento() {
                         <span>
                           {item.quantidade}× {item.produto.nome}
                         </span>
-                        <span className="shrink-0">
-                          {formatarCentavos(subtotalCobradoDoItem(item, pagamento))}
+                        <span className="shrink-0 text-right">
+                          {pagamento === "gas_do_povo" && ehBotijaoP13(item.produto) ? (
+                            <>
+                              <span className="block">
+                                Cliente: {formatarCentavos(subtotalCobradoDoItem(item, pagamento))}
+                              </span>
+                              <span className="block text-[10px] text-sidebar">
+                                Caixa:{" "}
+                                {consultaPrecoGasPovo.dados
+                                  ? formatarCentavos(
+                                      consultaPrecoGasPovo.dados.valorCentavos * item.quantidade
+                                    )
+                                  : "valor indisponível"}
+                              </span>
+                            </>
+                          ) : (
+                            formatarCentavos(subtotalCobradoDoItem(item, pagamento))
+                          )}
                         </span>
                       </li>
                     ))}
@@ -420,6 +452,16 @@ export function Atendimento() {
                         {formatarCentavos(endereco?.taxaEntregaCentavos ?? 0)}
                       </dd>
                     </div>
+                    {pagamento === "gas_do_povo" && (
+                      <div className="flex justify-between gap-3 text-sidebar">
+                        <dt>A receber da Caixa (fora do total do cliente)</dt>
+                        <dd className="font-semibold">
+                          {valorEstimadoCaixa === null
+                            ? "Valor indisponível"
+                            : formatarCentavos(valorEstimadoCaixa)}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
 
                   <div className="mt-2 flex items-center justify-between gap-3">
@@ -474,7 +516,8 @@ export function Atendimento() {
                 itens.length === 0 ||
                 !endereco ||
                 (pagamentoCartao && !cartao) ||
-                (pagamento === "gas_do_povo" && !temBotijaoP13)
+                (pagamento === "gas_do_povo" &&
+                  (!temBotijaoP13 || consultaPrecoGasPovo.dados === undefined))
               }
               className={classeBotaoPrimario}
             >

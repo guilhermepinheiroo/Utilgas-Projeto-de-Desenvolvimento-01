@@ -53,7 +53,14 @@ def main() -> int:
         print(f"Usuário criado: {email}")
 
     db.table("perfis").upsert(
-        {"id": usuario.id, "nome": args.nome.strip(), "papel": args.papel, "ativo": True}
+        {
+            "id": usuario.id,
+            "nome": args.nome.strip(),
+            "email": email,
+            "papel": args.papel,
+            "ativo": True,
+            "status_acesso": "aprovado",
+        }
     ).execute()
     print(f"Perfil ok: {args.nome.strip()} ({args.papel})")
     return 0
