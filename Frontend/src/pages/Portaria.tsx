@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { CampoBusca } from "../components/CampoBusca";
+import { CampoDesconto } from "../components/CampoDesconto";
 import { Dialogo } from "../components/Dialogo";
 import { ModalSelecionarCliente } from "../components/ModalSelecionarCliente";
 import { ModalCartao } from "../components/pagamento/ModalCartao";
@@ -46,41 +47,6 @@ function ProdutoIcone({ categoria }: { categoria: CategoriaProduto }) {
     <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-neutral-100">
       <img src={iconeDaCategoria(categoria)} alt="" className="size-6 object-contain" />
     </span>
-  );
-}
-
-function CampoDesconto({
-  valorCentavos,
-  maximoCentavos,
-  aoAlterar,
-  rotulo,
-  desabilitado = false,
-}: {
-  valorCentavos: number;
-  maximoCentavos: number;
-  aoAlterar: (centavos: number) => void;
-  rotulo: string;
-  desabilitado?: boolean;
-}) {
-  const [texto, setTexto] = useState(valorCentavos ? String(valorCentavos / 100) : "");
-
-  return (
-    <input
-      type="number"
-      min="0"
-      step="0.01"
-      inputMode="decimal"
-      disabled={desabilitado}
-      value={texto}
-      aria-label={rotulo}
-      placeholder="0,00"
-      onChange={(e) => {
-        setTexto(e.target.value);
-        const centavos = Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0;
-        aoAlterar(Math.min(Math.max(0, centavos), maximoCentavos));
-      }}
-      className="w-20 rounded border border-neutral-300 px-1.5 py-1 text-xs text-[#16a765] disabled:bg-neutral-100 disabled:text-neutral-400"
-    />
   );
 }
 
