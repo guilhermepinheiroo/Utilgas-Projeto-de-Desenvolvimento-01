@@ -12,5 +12,7 @@ export function useVendasGrafico() {
     setPeriodo,
     dados: consulta.dados ?? [],
     carregando: consulta.carregando,
+    erro: consulta.erro,
+    recarregar: consulta.recarregar,
   };
 }

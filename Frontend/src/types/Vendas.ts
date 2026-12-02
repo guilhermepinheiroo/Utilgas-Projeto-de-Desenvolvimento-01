@@ -88,6 +88,8 @@ export interface ParametrosBuscaVendas extends FiltrosVendas {
   ordenacao: OrdenacaoVendas;
   pagina: number;
   tamanhoPagina: number;
+  dataInicio?: string;
+  dataFim?: string;
 }
 
 export interface ResumoVendas {

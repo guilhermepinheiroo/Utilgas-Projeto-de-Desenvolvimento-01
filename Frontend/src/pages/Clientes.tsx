@@ -79,7 +79,7 @@ async function exportarClientes(busca: string, status: Parameters<typeof buscarC
 
 export function Clientes() {
   const navegar = useNavigate();
-  const { resumo, recarregar: recarregarResumo } = useResumoClientes();
+  const resumoClientes = useResumoClientes();
   const lista = useClientes();
   const exclusao = useAcao();
   const inadimplencia = useAcao();
@@ -100,7 +100,7 @@ export function Clientes() {
 
   function atualizarTudo() {
     lista.recarregar();
-    recarregarResumo();
+    resumoClientes.recarregar();
   }
 
   async function confirmarExclusao(cliente: Cliente) {
@@ -199,42 +199,65 @@ export function Clientes() {
 
       <section
         aria-label="Indicadores de clientes"
+        aria-busy={resumoClientes.carregando}
         className="grid min-h-28 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {resumo && (
+        {resumoClientes.resumo ? (
           <>
             <CardIndicador
               titulo="Total de Clientes"
-              valor={formatarNumero(resumo.total.valor)}
-              variacao={variacaoTexto(resumo.total.variacao)}
+              valor={formatarNumero(resumoClientes.resumo.total.valor)}
+              variacao={variacaoTexto(resumoClientes.resumo.total.variacao)}
               descricao="clientes cadastrados"
-              tendencia={tendenciaDe(resumo.total.variacao)}
+              tendencia={tendenciaDe(resumoClientes.resumo.total.variacao)}
               iconeTendencia={iconeGraficoSubindo}
             />
             <CardIndicador
               titulo="Novos Clientes (Mês)"
-              valor={`+${formatarNumero(resumo.novosNoMes.valor)}`}
-              variacao={variacaoTexto(resumo.novosNoMes.variacao)}
+              valor={`+${formatarNumero(resumoClientes.resumo.novosNoMes.valor)}`}
+              variacao={variacaoTexto(resumoClientes.resumo.novosNoMes.variacao)}
               descricao="novos este mês"
-              tendencia={tendenciaDe(resumo.novosNoMes.variacao)}
+              tendencia={tendenciaDe(resumoClientes.resumo.novosNoMes.variacao)}
               iconeTendencia={iconeGraficoSubindo}
             />
             <CardIndicador
               titulo="Clientes Ativos"
-              valor={formatarNumero(resumo.ativos.valor)}
+              valor={formatarNumero(resumoClientes.resumo.ativos.valor)}
               descricao="ativos na plataforma"
               tendencia="positiva"
               iconeTendencia={iconeGraficoSubindo}
             />
             <CardIndicador
               titulo="Clientes Inadimplentes"
-              valor={formatarNumero(resumo.inadimplentes.valor)}
+              valor={formatarNumero(resumoClientes.resumo.inadimplentes.valor)}
               descricao="com pendências"
               tendencia="negativa"
               iconeTendencia={iconeSetaVermelha}
               iconeDestaque={iconeAlerta}
             />
           </>
+        ) : resumoClientes.carregando ? (
+          <p role="status" className="col-span-full flex min-h-28 items-center justify-center text-sm text-neutral-500">
+            Carregando indicadores de clientes...
+          </p>
+        ) : resumoClientes.erro ? (
+          <div
+            role="alert"
+            className="col-span-full flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <span>Não foi possível carregar os indicadores: {resumoClientes.erro}</span>
+            <button
+              type="button"
+              onClick={resumoClientes.recarregar}
+              className="rounded-md border border-red-300 px-3 py-1 text-xs font-medium hover:bg-red-100"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        ) : (
+          <p className="col-span-full flex min-h-28 items-center justify-center text-sm text-neutral-500">
+            Indicadores indisponíveis.
+          </p>
         )}
       </section>
 

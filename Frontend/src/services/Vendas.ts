@@ -142,6 +142,8 @@ export async function buscarVendas({
   ordenacao,
   pagina,
   tamanhoPagina,
+  dataInicio,
+  dataFim,
 }: ParametrosBuscaVendas): Promise<PaginaVendas> {
   const r = await api.get<{
     itens: VendaApi[];
@@ -153,7 +155,9 @@ export async function buscarVendas({
       ticket_medio: number;
     };
   }>("/vendas", {
-    periodo: periodoParaApi[periodo],
+    periodo: dataInicio || dataFim ? undefined : periodoParaApi[periodo],
+    data_inicio: dataInicio,
+    data_fim: dataFim,
     cliente_id: clienteId,
     forma_pagamento: pagamento === "todos" ? undefined : formaParaApi[pagamento],
     status: status === "todos" ? undefined : statusParaApi[status],
@@ -173,6 +177,23 @@ export async function buscarVendas({
       ticketMedioCentavos: paraCentavos(r.totais.ticket_medio),
     },
   };
+}
+
+export async function buscarTodasVendas(
+  filtros: Omit<ParametrosBuscaVendas, "pagina" | "tamanhoPagina">
+): Promise<RegistroVenda[]> {
+  const tamanhoPagina = 100;
+  const vendas: RegistroVenda[] = [];
+  let pagina = 1;
+
+  while (true) {
+    const resposta = await buscarVendas({ ...filtros, pagina, tamanhoPagina });
+    vendas.push(...resposta.itens);
+    if (vendas.length >= resposta.total || resposta.itens.length === 0) break;
+    pagina += 1;
+  }
+
+  return vendas;
 }
 
 export async function registrarVenda(venda: NovaVenda): Promise<VendaRegistrada> {

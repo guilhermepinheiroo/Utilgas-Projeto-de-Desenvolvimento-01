@@ -44,7 +44,11 @@ export function Filtro<T extends string>({
         } ${iconeSeta ? "appearance-none pr-9" : "pr-3"} ${estilos[variante]}`}
       >
         {opcoes.map((opcao) => (
-          <option key={opcao.valor} value={opcao.valor} className="text-neutral-900">
+          <option
+            key={opcao.valor}
+            value={opcao.valor}
+            className={variante === "verde" ? "text-white" : "text-neutral-900"}
+          >
             {opcao.rotulo}
           </option>
         ))}

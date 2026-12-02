@@ -4,5 +4,6 @@ import { useConsulta } from "./UseConsulta";
 const INTERVALO_ATUALIZACAO_MS = 15000;
 
 export function useMovimentacoes() {
-  return useConsulta(buscarMovimentacoes, "movimentacoes", INTERVALO_ATUALIZACAO_MS).dados ?? [];
+  const consulta = useConsulta(buscarMovimentacoes, "movimentacoes", INTERVALO_ATUALIZACAO_MS);
+  return { ...consulta, dados: consulta.dados ?? [] };
 }
