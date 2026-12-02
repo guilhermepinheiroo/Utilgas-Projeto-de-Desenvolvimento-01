@@ -10,7 +10,15 @@ export function Dashboard() {
     <div className="flex flex-col gap-8 p-8">
       <AbasDashboard abaAtiva={aba} aoMudar={setAba} />
 
-      {aba === "vendas" ? <DashboardVendas /> : <DashboardEstoque />}
+      <section
+        role="tabpanel"
+        id="painel-dashboard"
+        aria-labelledby={`aba-dashboard-${aba}`}
+        tabIndex={0}
+        className="outline-none focus-visible:ring-2 focus-visible:ring-sidebar"
+      >
+        {aba === "vendas" ? <DashboardVendas /> : <DashboardEstoque />}
+      </section>
     </div>
   );
 }

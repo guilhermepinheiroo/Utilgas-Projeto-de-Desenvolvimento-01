@@ -13,5 +13,6 @@ export function useFaturamento() {
     valor: consulta.dados ?? null,
     carregando: consulta.carregando,
     erro: consulta.erro,
+    recarregar: consulta.recarregar,
   };
 }

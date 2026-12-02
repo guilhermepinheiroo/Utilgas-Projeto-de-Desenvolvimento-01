@@ -230,7 +230,7 @@ export function Portaria() {
         </div>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(350px,0.85fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(270px,0.85fr)]">
         <div className="min-w-0">
           <section aria-labelledby="titulo-produtos">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -251,7 +251,7 @@ export function Portaria() {
             </div>
 
             <div className="mb-5 rounded-md border border-neutral-300 bg-white p-3 sm:p-4">
-              <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-[#f3f7f5] px-3 py-2 text-[10px] font-medium text-neutral-500 sm:grid-cols-[minmax(0,1fr)_90px_120px_105px]">
+              <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-[#f3f7f5] px-3 py-2 text-xs font-medium text-neutral-500 sm:grid-cols-[minmax(0,1fr)_90px_120px_105px]">
                 <span>Produto</span>
                 <span className="hidden sm:block">Estoque</span>
                 <span className="hidden sm:block">Preço Unit.</span>
@@ -312,7 +312,7 @@ export function Portaria() {
               Carrinho de Compras
             </h2>
             <div className="rounded-md border border-neutral-300 bg-white p-3 sm:p-4">
-              <div className="mb-2 hidden grid-cols-[minmax(0,1fr)_75px_95px_95px_85px_24px] gap-2 bg-[#f3f7f5] px-3 py-2 text-[10px] font-medium text-neutral-500 sm:grid">
+              <div className="mb-2 hidden grid-cols-[minmax(0,1fr)_75px_95px_95px_85px_24px] gap-2 bg-[#f3f7f5] px-3 py-2 text-xs font-medium text-neutral-500 sm:grid">
                 <span>Produto</span>
                 <span>Qtd</span>
                 <span>Preço Unit.</span>
@@ -384,7 +384,7 @@ export function Portaria() {
           </section>
         </div>
 
-        <aside className="rounded-md border border-neutral-300 bg-white p-4 sm:p-5">
+        <aside className="self-start rounded-md border border-neutral-300 bg-white p-4 sm:p-5 lg:sticky lg:top-4">
           <h2 className="border-b border-neutral-300 pb-3 text-xs font-bold">Resumo da Venda</h2>
           <div className="flex items-center justify-between gap-3 border-b border-neutral-300 py-3">
             <div
@@ -394,8 +394,8 @@ export function Portaria() {
             >
               <img src={iconePerfil} alt="" className="size-5 shrink-0 brightness-0 invert" />
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[10px] font-semibold">{cliente?.nome ?? "Cliente Indefinido"}</p>
-                <p className="text-[9px] opacity-80">
+                <p className="truncate text-xs font-semibold">{cliente?.nome ?? "Cliente Indefinido"}</p>
+                <p className="text-[11px] opacity-80">
                   {cliente ? "Cliente selecionado" : "Venda sem cadastro (opcional)"}
                 </p>
               </div>
@@ -405,7 +405,7 @@ export function Portaria() {
                 <button
                   type="button"
                   onClick={() => setCliente(null)}
-                  className="rounded-md border border-neutral-300 px-2 py-2 text-[11px]"
+                  className="rounded-md border border-neutral-300 px-2 py-2 text-xs"
                   aria-label="Remover cliente"
                 >
                   ×
@@ -414,14 +414,14 @@ export function Portaria() {
               <button
                 type="button"
                 onClick={() => setModalClienteAberto(true)}
-                className="rounded-md bg-sidebar px-3 py-2 text-[11px] font-semibold text-white hover:bg-sidebar-ativo"
+                className="rounded-md bg-sidebar px-3 py-2 text-xs font-semibold text-white hover:bg-sidebar-ativo"
               >
                 ✎ {cliente ? "Alterar" : "Escolher"}
               </button>
             </div>
           </div>
 
-          <dl className="space-y-1 py-3 text-[10px]">
+          <dl className="space-y-1 py-3 text-xs">
             <div className="flex justify-between">
               <dt>Itens ({carrinho.reduce((t, i) => t + i.quantidade, 0)})</dt>
               <dd>{formatarCentavos(subtotal)}</dd>
@@ -444,7 +444,7 @@ export function Portaria() {
                 return (
                   <label
                     key={forma.id}
-                    className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center text-[10px] transition-colors ${
+                    className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center text-xs transition-colors ${
                       pagamento === forma.id ? "border-sidebar bg-[#f5faf7]" : "border-neutral-300"
                     } ${desabilitada ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                   >
@@ -464,14 +464,14 @@ export function Portaria() {
               })}
             </div>
             {!temBotijaoP13 && (
-              <p className="mt-2 text-[10px] text-neutral-500">
+              <p className="mt-2 text-xs text-neutral-500">
                 Adicione um botijão P13 para habilitar o Gás do Povo.
               </p>
             )}
             {pagamento === "gas_do_povo" && (
               <p
                 role="status"
-                className="mt-2 rounded-md bg-[#dce7df] px-3 py-2 text-[10px] text-sidebar"
+                className="mt-2 rounded-md bg-[#dce7df] px-3 py-2 text-xs text-sidebar"
               >
                 Botijões P13 ficam zerados; outros botijões, água e acessórios continuam cobrados.
                 A venda na portaria não tem taxa de entrega.

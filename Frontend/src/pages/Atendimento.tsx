@@ -39,9 +39,9 @@ type Tela = "telefone" | "venda";
 type ModalAberto = "localizado" | "novo" | null;
 
 const classeBotaoPrimario =
-  "rounded-none bg-sidebar px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-sidebar-ativo disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-none bg-sidebar px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-sidebar-ativo disabled:cursor-not-allowed disabled:opacity-50";
 const classeBotaoSecundario =
-  "rounded-none border border-neutral-300 px-3 py-1 text-[11px] font-medium hover:bg-neutral-50 disabled:opacity-50";
+  "rounded-none border border-neutral-300 px-3 py-1 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50";
 const rotulosPagamento: Record<FormaPagamento, string> = {
   pix: "PIX",
   dinheiro: "Dinheiro",
@@ -347,19 +347,19 @@ export function Atendimento() {
             <section className="flex flex-col gap-4 text-xs">
               <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 bg-sidebar px-3 py-2 text-white">
                 <h2 className="text-base font-semibold">Resumo da Venda</h2>
-                <span className="text-[9px] text-white/60">confira antes de registrar</span>
+                <span className="text-xs text-white/60">confira antes de registrar</span>
               </header>
 
               <div className="grid gap-6 md:grid-cols-2">
                 <section className="flex flex-col gap-1">
-                  <h3 className="text-[9px] font-semibold uppercase tracking-wide text-verde-painel">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-verde-painel">
                     Cliente
                   </h3>
                   <p className="text-sm font-bold uppercase text-neutral-900">{cliente.nome}</p>
-                  <p className="text-[10px] text-neutral-500">
+                  <p className="text-xs text-neutral-500">
                     WhatsApp · <strong className="text-neutral-800">{formatarTelefone(cliente.whatsapp)}</strong>
                   </p>
-                  <p className="text-[10px] text-neutral-500">
+                  <p className="text-xs text-neutral-500">
                     Entrega ·{" "}
                     <strong className="text-neutral-800">
                       {endereco
@@ -373,7 +373,7 @@ export function Atendimento() {
                         : "Endereço não selecionado"}
                     </strong>
                   </p>
-                  <p className="text-[10px] text-neutral-500">
+                  <p className="text-xs text-neutral-500">
                     Pagamento ·{" "}
                     <strong className="uppercase text-neutral-800">
                       {pagamentoCartao ? "Cartão" : rotulosPagamento[pagamento]}
@@ -382,14 +382,14 @@ export function Atendimento() {
                 </section>
 
                 <section>
-                  <h3 className="mb-2 text-[9px] font-semibold uppercase tracking-wide text-verde-painel">
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-verde-painel">
                     Itens
                   </h3>
                   <ul className="divide-y divide-neutral-200">
                     {itens.map((item) => (
                       <li
                         key={item.produto.id}
-                        className="flex justify-between gap-3 py-1.5 text-[9px] uppercase"
+                        className="flex justify-between gap-3 py-1.5 text-xs uppercase"
                       >
                         <span>
                           {item.quantidade}× {item.produto.nome}
@@ -401,7 +401,7 @@ export function Atendimento() {
                     ))}
                   </ul>
 
-                  <dl className="mt-2 space-y-1 border-b border-neutral-300 pb-2 text-[9px] text-neutral-500">
+                  <dl className="mt-2 space-y-1 border-b border-neutral-300 pb-2 text-xs text-neutral-500">
                     <div className="flex justify-between gap-3">
                       <dt>Subtotal</dt>
                       <dd className="text-neutral-700">{formatarCentavos(subtotal)}</dd>
@@ -421,7 +421,7 @@ export function Atendimento() {
                   </dl>
 
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-[9px] uppercase tracking-wide text-neutral-600">
+                    <span className="text-xs uppercase tracking-wide text-neutral-600">
                       Total
                     </span>
                     <span className="text-2xl font-light tracking-wide text-neutral-900">

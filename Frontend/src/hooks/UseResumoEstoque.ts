@@ -15,5 +15,7 @@ export function useResumoEstoque(gatilhoAtualizacao?: string) {
     setFiltro,
     resumo: consulta.dados ?? null,
     carregando: consulta.carregando,
+    erro: consulta.erro,
+    recarregar: consulta.recarregar,
   };
 }

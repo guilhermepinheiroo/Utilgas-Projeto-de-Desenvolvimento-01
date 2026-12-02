@@ -13,5 +13,7 @@ export function useEstoqueGrafico() {
     series: consulta.dados?.series ?? [],
     dados: consulta.dados?.dados ?? [],
     carregando: consulta.carregando,
+    erro: consulta.erro,
+    recarregar: consulta.recarregar,
   };
 }
