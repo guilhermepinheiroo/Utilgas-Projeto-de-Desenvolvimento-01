@@ -315,7 +315,9 @@ export function Atendimento() {
           <div className="mt-1">
           {etapa === 0 && <CartaoCliente cliente={cliente} aoTrocar={reiniciar} />}
 
-          {etapa === 1 && <EtapaItens itens={itens} aoAlterar={alterarItens} />}
+          {etapa === 1 && (
+            <EtapaItens itens={itens} pagamento={pagamento} aoAlterar={alterarItens} />
+          )}
 
           {etapa === 2 && (
             <div className="flex flex-col gap-4">

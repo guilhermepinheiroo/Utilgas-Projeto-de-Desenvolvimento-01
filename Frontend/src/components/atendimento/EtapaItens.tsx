@@ -1,16 +1,20 @@
 import { useMemo, useState } from "react";
+import { CampoDesconto } from "../CampoDesconto";
 import { useProdutos } from "../../hooks/UseProdutos";
 import type { Produto } from "../../types/Produtos";
+import type { FormaPagamento } from "../../types/Vendas";
 import { formatarCentavos } from "../../utils/FormatacaoMoeda";
 import { normalizar } from "../../utils/Texto";
+import { ehBotijaoP13 } from "../../utils/CalculoVenda";
 import { subtotalDoItem, type ItemPedido } from "./tipos";
 
 interface EtapaItensProps {
   itens: ItemPedido[];
+  pagamento: FormaPagamento;
   aoAlterar: (itens: ItemPedido[]) => void;
 }
 
-export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
+export function EtapaItens({ itens, pagamento, aoAlterar }: EtapaItensProps) {
   const { produtos, carregando, erro, recarregar } = useProdutos();
   const [busca, setBusca] = useState("");
 
@@ -45,8 +49,7 @@ export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
     }
   }
 
-  function alterarDesconto(produto: Produto, reais: string) {
-    const centavos = Math.round(Number(reais.replace(",", ".")) * 100) || 0;
+  function alterarDesconto(produto: Produto, centavos: number) {
     aoAlterar(
       itens.map((i) =>
         i.produto.id === produto.id
@@ -112,12 +115,13 @@ export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
       </ul>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] border-collapse text-[9px]">
+        <table className="w-full min-w-[600px] border-collapse text-[9px]">
           <thead>
             <tr className="border-b border-neutral-400 text-left uppercase text-neutral-400">
               <th className="py-2 font-normal">Item</th>
               <th className="py-2 text-center font-normal">Qnd.</th>
               <th className="py-2 text-right font-normal">Unitário</th>
+              <th className="py-2 text-right font-normal">Desconto (R$)</th>
               <th className="py-2 text-right font-normal">Subtotal</th>
               <th className="py-2" />
             </tr>
@@ -125,31 +129,13 @@ export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
           <tbody>
             {itens.map((item) => (
               <tr key={item.produto.id} className="group border-b border-neutral-300">
-                <td className="relative py-2 pr-4">
+                <td className="py-2 pr-4">
                   <span>{item.produto.nome}</span>
                   {item.descontoCentavos > 0 && (
                     <span className="ml-1 text-neutral-400">
                       (−{formatarCentavos(item.descontoCentavos)})
                     </span>
                   )}
-                  <details className="absolute right-0 top-1">
-                    <summary className="w-fit cursor-pointer text-[8px] text-transparent group-hover:text-neutral-400 group-focus-within:text-neutral-400">
-                      desconto
-                    </summary>
-                    <label className="absolute left-0 top-full z-10 flex items-center gap-1 bg-white p-1 text-neutral-500 shadow">
-                      R$
-                      <input
-                        type="number"
-                        min="0"
-                        max={(item.produto.precoCentavos * item.quantidade) / 100}
-                        step="0.01"
-                        value={item.descontoCentavos ? item.descontoCentavos / 100 : ""}
-                        onChange={(evento) => alterarDesconto(item.produto, evento.target.value)}
-                        className="w-20 rounded border border-neutral-300 px-1 py-0.5"
-                        aria-label={`Desconto para ${item.produto.nome}`}
-                      />
-                    </label>
-                  </details>
                 </td>
                 <td className="py-2">
                   <div className="flex items-center justify-center gap-1">
@@ -174,6 +160,15 @@ export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
                   </div>
                 </td>
                 <td className="py-2 text-right">{formatarCentavos(item.produto.precoCentavos)}</td>
+                <td className="py-2 text-right">
+                  <CampoDesconto
+                    valorCentavos={item.descontoCentavos}
+                    maximoCentavos={item.produto.precoCentavos * item.quantidade}
+                    aoAlterar={(centavos) => alterarDesconto(item.produto, centavos)}
+                    rotulo={`Desconto em ${item.produto.nome}`}
+                    desabilitado={pagamento === "gas_do_povo" && ehBotijaoP13(item.produto)}
+                  />
+                </td>
                 <td className="py-2 text-right">{formatarCentavos(subtotalDoItem(item))}</td>
                 <td className="py-2 pl-3 text-right">
                   <button
@@ -188,7 +183,7 @@ export function EtapaItens({ itens, aoAlterar }: EtapaItensProps) {
             ))}
             {itens.length === 0 && (
               <tr>
-                <td colSpan={5} className="h-16 py-3 text-neutral-400">
+                <td colSpan={6} className="h-16 py-3 text-neutral-400">
                   Selecione um produto para adicionar ao pedido.
                 </td>
               </tr>
