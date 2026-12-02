@@ -48,8 +48,12 @@ export function Dialogo({
   return (
     <dialog
       ref={dialogoRef}
-      onClose={aoFechar}
+      onClose={(evento) => {
+        evento.stopPropagation();
+        aoFechar();
+      }}
       onCancel={(e) => {
+        e.stopPropagation();
         if (bloqueado) e.preventDefault();
       }}
       onClick={(e) => {
