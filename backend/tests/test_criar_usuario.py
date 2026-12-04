@@ -59,7 +59,17 @@ def test_cria_usuario_e_perfil(ambiente):
     assert db.auth.admin.criados[0]["email"] == "gui@utilgas.com"
     assert db.auth.admin.criados[0]["email_confirm"] is True
     assert db.upserts == [
-        ("perfis", {"id": "novo-id", "nome": "Guilherme", "papel": "admin", "ativo": True})
+        (
+            "perfis",
+            {
+                "id": "novo-id",
+                "nome": "Guilherme",
+                "email": "gui@utilgas.com",
+                "papel": "admin",
+                "ativo": True,
+                "status_acesso": "aprovado",
+            },
+        )
     ]
 
 

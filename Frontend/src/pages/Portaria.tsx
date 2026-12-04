@@ -7,7 +7,9 @@ import { ModalCartao } from "../components/pagamento/ModalCartao";
 import { iconeDaCategoria } from "../constants/IconesEstoque";
 import { useProdutos } from "../hooks/UseProdutos";
 import { useAcao } from "../hooks/UsenAcao";
+import { useConsulta } from "../hooks/UseConsulta";
 import { registrarVenda } from "../services/Vendas";
+import { buscarPrecoGasDoPovoVigente } from "../services/GasDoPovo";
 import type { CartaoEscolhido } from "../types/Cartao";
 import type { Cliente } from "../types/clientes";
 import type { CategoriaProduto, Produto } from "../types/Produtos";
@@ -65,6 +67,11 @@ export function Portaria() {
   const [modalCancelamentoAberto, setModalCancelamentoAberto] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const venda = useAcao();
+  const consultaPrecoGasPovo = useConsulta(
+    buscarPrecoGasDoPovoVigente,
+    "portaria-preco-gas-do-povo",
+    60_000
+  );
 
   const produtosFiltrados = useMemo(() => {
     const termo = normalizar(busca.trim());
@@ -82,6 +89,13 @@ export function Portaria() {
   );
   const total = subtotal - desconto;
   const temBotijaoP13 = carrinho.some((item) => ehBotijaoP13(item.produto));
+  const quantidadeP13 = carrinho
+    .filter((item) => ehBotijaoP13(item.produto))
+    .reduce((quantidade, item) => quantidade + item.quantidade, 0);
+  const valorEstimadoCaixa =
+    consultaPrecoGasPovo.dados?.valorCentavos !== undefined
+      ? consultaPrecoGasPovo.dados.valorCentavos * quantidadeP13
+      : null;
 
   function adicionarProduto(produto: Produto) {
     setMensagem(null);
@@ -156,6 +170,12 @@ export function Portaria() {
       setMensagem("Adicione um botijão P13 para usar o pagamento Gás do Povo.");
       return;
     }
+    if (pagamento === "gas_do_povo" && !consultaPrecoGasPovo.dados) {
+      setMensagem(
+        consultaPrecoGasPovo.erro ?? "O valor pago pela Caixa não está disponível. Tente novamente."
+      );
+      return;
+    }
     if (pagaComCartao(pagamento) && !cartao) {
       setMensagem("Escolha a bandeira e a maquininha do cartão.");
       return;
@@ -163,6 +183,7 @@ export function Portaria() {
 
     let numero = 0;
     let totalVenda = 0;
+    let valorCaixa: number | null = null;
     const ok = await venda.executar(async () => {
       const registrada = await registrarVenda({
         origem: "portaria",
@@ -178,10 +199,17 @@ export function Portaria() {
       });
       numero = registrada.numero;
       totalVenda = registrada.totalCentavos;
+      valorCaixa = registrada.valorCaixaCentavos;
     });
 
     if (ok) {
-      setMensagem(`Venda #${numero} registrada: ${formatarCentavos(totalVenda)}.`);
+      const resumoCaixa =
+        pagamento === "gas_do_povo"
+          ? ` Cliente: ${formatarCentavos(totalVenda)}. Caixa: ${
+              valorCaixa === null ? "valor não disponível" : formatarCentavos(valorCaixa)
+            }.`
+          : ` ${formatarCentavos(totalVenda)}.`;
+      setMensagem(`Venda #${numero} registrada.${resumoCaixa}`);
       limpar();
       recarregar(); // estoque mudou
     }
@@ -358,8 +386,24 @@ export function Portaria() {
                           pagamento === "gas_do_povo" && ehBotijaoP13(item.produto)
                         }
                       />
-                      <span className="text-xs font-medium">
-                        {formatarCentavos(subtotalCobradoDoItem(item, pagamento))}
+                      <span className="text-right text-xs font-medium">
+                        {pagamento === "gas_do_povo" && ehBotijaoP13(item.produto) ? (
+                          <>
+                            <span className="block">
+                              Cliente: {formatarCentavos(subtotalCobradoDoItem(item, pagamento))}
+                            </span>
+                            <span className="block text-[10px] text-sidebar">
+                              Caixa:{" "}
+                              {consultaPrecoGasPovo.dados
+                                ? formatarCentavos(
+                                    consultaPrecoGasPovo.dados.valorCentavos * item.quantidade
+                                  )
+                                : "valor indisponível"}
+                            </span>
+                          </>
+                        ) : (
+                          formatarCentavos(subtotalCobradoDoItem(item, pagamento))
+                        )}
                       </span>
                       <button
                         type="button"
@@ -430,6 +474,16 @@ export function Portaria() {
             <span>Total</span>
             <span>{formatarCentavos(total)}</span>
           </div>
+          {pagamento === "gas_do_povo" && (
+            <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-[#c8d8ce] bg-[#edf4ef] px-3 py-2 text-xs text-sidebar">
+              <span>A receber da Caixa (fora do total do cliente)</span>
+              <strong>
+                {valorEstimadoCaixa === null
+                  ? "Valor indisponível"
+                  : formatarCentavos(valorEstimadoCaixa)}
+              </strong>
+            </div>
+          )}
 
           <fieldset className="mt-4">
             <legend className="mb-2 text-xs font-bold">Forma de pagamento</legend>
@@ -488,6 +542,11 @@ export function Portaria() {
               >
                 Botijões P13 ficam zerados; outros botijões, água e acessórios continuam cobrados.
                 A venda na portaria não tem taxa de entrega.
+                {consultaPrecoGasPovo.carregando
+                  ? " Consultando o valor pago pela Caixa..."
+                  : consultaPrecoGasPovo.dados
+                    ? ` A Caixa paga ${formatarCentavos(consultaPrecoGasPovo.dados.valorCentavos)} por P13.`
+                    : ` ${consultaPrecoGasPovo.erro ?? "Valor da Caixa indisponível."}`}
               </p>
             )}
           </fieldset>
@@ -496,7 +555,11 @@ export function Portaria() {
             <button
               type="button"
               onClick={() => void finalizarVenda()}
-              disabled={venda.executando || carrinho.length === 0}
+              disabled={
+                venda.executando ||
+                carrinho.length === 0 ||
+                (pagamento === "gas_do_povo" && !consultaPrecoGasPovo.dados)
+              }
               className="rounded-md bg-sidebar py-2.5 text-xs font-bold text-white hover:bg-sidebar-ativo disabled:opacity-50"
             >
               {venda.executando ? "Registrando..." : "Finalizar Venda"}

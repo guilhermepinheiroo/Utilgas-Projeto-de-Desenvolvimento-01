@@ -20,6 +20,7 @@ from app.gas_do_povo.schemas import (
 router = APIRouter(
     prefix="/gas-do-povo", tags=["Gás do Povo"], dependencies=[Depends(require_admin)]
 )
+consulta_router = APIRouter(prefix="/gas-do-povo", tags=["Gás do Povo"])
 
 MAX_DIAS = 366
 
@@ -46,6 +47,23 @@ def _gravar_preco(query, vigente_desde: date | None) -> list[dict]:
         raise
 
 
+@consulta_router.get("/preco-vigente", response_model=PrecoGasDoPovoOut)
+def preco_vigente(db: Client = Depends(get_db)):
+    """Preço da Caixa vigente para exibir ao operador antes de registrar a venda."""
+    linhas = (
+        db.table("precos_gas_do_povo")
+        .select("id, valor, vigente_desde, criado_em")
+        .lte("vigente_desde", agora().date().isoformat())
+        .order("vigente_desde", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not linhas:
+        raise HTTPException(404, "O preço do Gás do Povo ainda não foi cadastrado")
+    return linhas[0]
+
+
 @router.get("/a-receber", response_model=GasDoPovoAReceber)
 def a_receber(
     inicio: date | None = Query(None, description="Padrão: dia 1 do mês"),
@@ -54,9 +72,9 @@ def a_receber(
 ):
     """Quanto a Caixa deve pelas recargas do Gás do Povo no período.
 
-    Cada recarga (botijão P13 em venda Gás do Povo não cancelada) vale o preço
-    de referência vigente no dia da venda. Recargas de dias sem preço
-    cadastrado aparecem em `recargas_sem_preco` e ficam fora do valor.
+    Usa o valor da Caixa salvo na venda; registros antigos sem snapshot usam o
+    preço de referência vigente no dia. Recargas sem preço aparecem em
+    `recargas_sem_preco` e ficam fora do valor.
     O sistema não registra o pagamento da Caixa: o valor é para conferir
     com o extrato.
     """
@@ -98,6 +116,8 @@ def cadastrar_preco(
     Vale a partir de `vigente_desde` até o próximo preço cadastrado. 409 se
     já existe preço com a mesma data de início.
     """
+    if dados.vigente_desde < agora().date():
+        raise HTTPException(422, "A vigência do preço deve ser hoje ou uma data futura")
     novo = {
         "valor": float(dados.valor),
         "vigente_desde": dados.vigente_desde.isoformat(),
@@ -113,7 +133,22 @@ def corrigir_preco(
     db: Client = Depends(get_db),
     usuario: dict = Depends(require_admin),
 ):
-    """Corrige o valor ou a data de início de um preço cadastrado errado."""
+    """Corrige apenas preços futuros; valores já vigentes preservam o histórico."""
+    atuais = (
+        db.table("precos_gas_do_povo")
+        .select("id, vigente_desde")
+        .eq("id", preco_id)
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not atuais:
+        raise HTTPException(404, "Preço não encontrado")
+    if date.fromisoformat(str(atuais[0]["vigente_desde"])) <= agora().date():
+        raise HTTPException(
+            422, "Preços já vigentes não podem ser alterados; cadastre um novo valor"
+        )
+
     campos = {}
     if dados.valor is not None:
         campos["valor"] = float(dados.valor)
@@ -121,6 +156,8 @@ def corrigir_preco(
         campos["vigente_desde"] = dados.vigente_desde.isoformat()
     if not campos:
         raise HTTPException(422, "Informe o valor ou a data de início")
+    if dados.vigente_desde is not None and dados.vigente_desde < agora().date():
+        raise HTTPException(422, "A vigência do preço deve ser hoje ou uma data futura")
 
     linhas = _gravar_preco(
         db.table("precos_gas_do_povo")

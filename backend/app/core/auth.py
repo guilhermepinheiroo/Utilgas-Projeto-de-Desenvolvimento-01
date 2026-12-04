@@ -28,9 +28,19 @@ def get_current_user(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido ou expirado")
 
     rows = db.table("perfis").select("*").eq("id", user.id).limit(1).execute().data
-    if not rows or not rows[0]["ativo"]:
+    if not rows:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Usuário sem perfil ativo")
-    return rows[0]
+    perfil = rows[0]
+    status_acesso = perfil.get("status_acesso", "aprovado")
+    if status_acesso != "aprovado" or not perfil["ativo"]:
+        if status_acesso == "pendente":
+            detalhe = "Cadastro aguardando aprovação de um administrador"
+        elif status_acesso == "recusado":
+            detalhe = "Acesso recusado por um administrador"
+        else:
+            detalhe = "Usuário sem perfil ativo"
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detalhe)
+    return perfil
 
 
 def require_admin(user: dict = Depends(get_current_user)) -> dict:

@@ -67,8 +67,12 @@ def loja(con):
         )
         for valor, vigente_desde in ((100.00, date(2091, 1, 1)), (110.50, MUDANCA_DE_PRECO))
     ]
+    preco_atual = um(
+        "insert into public.precos_gas_do_povo (valor, vigente_desde)"
+        " values (125.25, current_date) returning id"
+    )
 
-    yield ids
+    yield ids, preco_atual
 
     produtos = list(ids.values())
     con.execute("delete from public.movimentacoes_estoque where produto_id = any(%s)", (produtos,))
@@ -78,10 +82,13 @@ def loja(con):
         (produtos,),
     )
     con.execute("delete from public.produtos where id = any(%s)", (produtos,))
-    con.execute("delete from public.precos_gas_do_povo where id = any(%s)", (precos,))
+    con.execute(
+        "delete from public.precos_gas_do_povo where id = any(%s)",
+        (precos + [preco_atual],),
+    )
 
 
-def vender(con, dia, itens, forma="gas_do_povo"):
+def vender(con, dia, itens, forma="gas_do_povo", snapshot=False):
     resultado = con.execute(
         "select public.registrar_venda(%s, null)",
         (
@@ -103,6 +110,8 @@ def vender(con, dia, itens, forma="gas_do_povo"):
         " at time zone 'America/Sao_Paulo' where id = %s",
         (dia, venda_id),
     )
+    if not snapshot:
+        con.execute("update public.vendas set valor_caixa = null where id = %s", (venda_id,))
     return venda_id
 
 
@@ -116,6 +125,7 @@ def a_receber(con, inicio, fim):
 
 
 def test_cada_recarga_usa_o_preco_vigente_no_dia_da_venda(con, loja):
+    loja, _ = loja
     vender(con, ANTES_DA_MUDANCA, [(loja["p13"], 2)])
     vender(con, MUDANCA_DE_PRECO, [(loja["p13"], 1)])
     vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 1)])
@@ -128,6 +138,7 @@ def test_cada_recarga_usa_o_preco_vigente_no_dia_da_venda(con, loja):
 
 
 def test_so_conta_p13_de_venda_gas_do_povo(con, loja):
+    loja, _ = loja
     vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 1), (loja["p45"], 1), (loja["agua"], 2)])
     vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 3)], forma="pix")
 
@@ -137,6 +148,7 @@ def test_so_conta_p13_de_venda_gas_do_povo(con, loja):
 
 
 def test_venda_cancelada_nao_entra(con, loja):
+    loja, _ = loja
     cancelada = vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 1)])
     con.execute("select public.cancelar_venda(%s, null)", (cancelada,))
 
@@ -144,6 +156,7 @@ def test_venda_cancelada_nao_entra(con, loja):
 
 
 def test_recarga_sem_preco_cadastrado_fica_fora_do_valor(con, loja):
+    loja, _ = loja
     vender(con, SEM_PRECO_CADASTRADO, [(loja["p13"], 2)])
 
     assert a_receber(con, SEM_PRECO_CADASTRADO, SEM_PRECO_CADASTRADO) == [
@@ -152,6 +165,7 @@ def test_recarga_sem_preco_cadastrado_fica_fora_do_valor(con, loja):
 
 
 def test_periodo_respeita_o_dia_de_brasilia(con, loja):
+    loja, _ = loja
     venda_id = vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 1)])
     con.execute(
         "update public.vendas set criado_em = (%s::date + time '23:30')"
@@ -163,6 +177,15 @@ def test_periodo_respeita_o_dia_de_brasilia(con, loja):
         (DEPOIS_DA_MUDANCA, 1, 0, 110.5)
     ]
     assert a_receber(con, date(2091, 3, 3), date(2091, 3, 3)) == []
+
+
+def test_relatorio_usa_snapshot_da_venda(con, loja):
+    loja, _ = loja
+    vender(con, DEPOIS_DA_MUDANCA, [(loja["p13"], 2)], snapshot=True)
+
+    assert a_receber(con, DEPOIS_DA_MUDANCA, DEPOIS_DA_MUDANCA) == [
+        (DEPOIS_DA_MUDANCA, 2, 0, 250.5)
+    ]
 
 
 def test_preco_precisa_ser_positivo(con):

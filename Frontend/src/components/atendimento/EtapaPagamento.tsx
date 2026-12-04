@@ -1,12 +1,16 @@
 import { useState } from "react";
 import type { CartaoEscolhido } from "../../types/Cartao";
 import type { FormaPagamento } from "../../types/Vendas";
+import { formatarCentavos } from "../../utils/FormatacaoMoeda";
 import { instrucaoDaMaquininha, pagaComCartao } from "../../utils/Pagamento";
 import { ModalCartao } from "../pagamento/ModalCartao";
 
 interface EtapaPagamentoProps {
   pagamento: FormaPagamento;
   temBotijaoP13: boolean;
+  precoGasPovoCentavos: number | null;
+  carregandoPrecoGasPovo: boolean;
+  erroPrecoGasPovo: string | null;
   aoAlterarPagamento: (forma: FormaPagamento) => void;
   cartao: CartaoEscolhido | null;
   aoAlterarCartao: (cartao: CartaoEscolhido | null) => void;
@@ -17,6 +21,9 @@ interface EtapaPagamentoProps {
 export function EtapaPagamento({
   pagamento,
   temBotijaoP13,
+  precoGasPovoCentavos,
+  carregandoPrecoGasPovo,
+  erroPrecoGasPovo,
   aoAlterarPagamento,
   cartao,
   aoAlterarCartao,
@@ -132,9 +139,22 @@ export function EtapaPagamento({
         </fieldset>
 
         {pagamento === "gas_do_povo" && (
-          <p role="status" className="border border-[#8eaa96] bg-[#dce7df] px-3 py-2 text-xs text-sidebar">
-            Botijões P13 ficam zerados; outros botijões, água, acessórios e taxa de entrega continuam cobrados.
-          </p>
+          <div className="border border-[#8eaa96] bg-[#dce7df] px-3 py-2 text-xs text-sidebar">
+            <p>
+              Botijões P13 ficam zerados para o cliente; outros itens e a taxa de entrega continuam
+              cobrados.
+            </p>
+            {carregandoPrecoGasPovo ? (
+              <p role="status" className="mt-1">Consultando o valor pago pela Caixa...</p>
+            ) : erroPrecoGasPovo ? (
+              <p role="alert" className="mt-1 text-red-700">{erroPrecoGasPovo}</p>
+            ) : precoGasPovoCentavos !== null ? (
+              <p className="mt-1 font-semibold">
+                A Caixa paga {formatarCentavos(precoGasPovoCentavos)} por P13. Esse valor não é
+                cobrado do cliente.
+              </p>
+            ) : null}
+          </div>
         )}
 
         {pagamentoCartao && cartao && (

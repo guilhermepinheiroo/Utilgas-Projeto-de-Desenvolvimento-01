@@ -6,6 +6,7 @@ import { Sidebar } from "./components/Sidebar";
 const Atendimento = lazy(() =>
   import("./pages/Atendimento").then(({ Atendimento }) => ({ default: Atendimento }))
 );
+const Admin = lazy(() => import("./pages/Admin").then(({ Admin }) => ({ default: Admin })));
 const Clientes = lazy(() =>
   import("./pages/Clientes").then(({ Clientes }) => ({ default: Clientes }))
 );
@@ -73,6 +74,10 @@ export default function App() {
         <Route path="/portaria" element={<Portaria />} />
         <Route path="/entregas" element={<Entregas />} />
         <Route path="/estoque" element={<Estoque />} />
+        <Route
+          path="/admin"
+          element={usuario.papel === "admin" ? <Admin /> : <Navigate to="/atendimento" replace />}
+        />
       </Route>
       <Route path="*" element={<Navigate to="/atendimento" replace />} />
     </Routes>

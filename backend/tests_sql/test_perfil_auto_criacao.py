@@ -22,9 +22,10 @@ pytestmark = pytest.mark.skipif(not DB_URL, reason="defina TEST_DATABASE_URL (ba
         ({}, "fallback-nome@example.com", "fallback-nome"),
     ],
 )
-def test_novo_usuario_recebe_perfil_ativo(metadata, email, nome):
+def test_novo_usuario_recebe_perfil_pendente(metadata, email, nome):
     user_id = uuid.uuid4()
     email = f"{user_id.hex}-{email}"
+    nome_esperado = nome if metadata else email.split("@", 1)[0]
 
     with psycopg.connect(DB_URL) as con:
         con.execute(
@@ -44,9 +45,10 @@ def test_novo_usuario_recebe_perfil_ativo(metadata, email, nome):
         )
 
         perfil = con.execute(
-            "select nome, papel, ativo from public.perfis where id = %s",
+            "select nome, papel, ativo, status_acesso, email"
+            " from public.perfis where id = %s",
             (user_id,),
         ).fetchone()
-        assert perfil == (nome, "operador", True)
+        assert perfil == (nome_esperado, "operador", False, "pendente", email)
 
         con.execute("delete from auth.users where id = %s", (user_id,))

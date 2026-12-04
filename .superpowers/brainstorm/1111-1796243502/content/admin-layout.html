@@ -1,0 +1,57 @@
+<h2>Como organizar a área do administrador?</h2>
+<p class="subtitle">As duas opções incluem aprovações de usuários, preço do Gás do Povo e taxas por região.</p>
+
+<div class="cards">
+  <div class="card" data-choice="single-page" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Administrador · página única</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Solicitações · Gás do Povo · Entregas</div>
+          <div class="section">
+            <div class="label">Aprovações pendentes · 2</div>
+            <div class="mock-content">Novo usuário · email@example.com　[Aceitar] [Recusar]</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="section">
+              <div class="label">Gás do Povo</div>
+              <div class="mock-content">Valor de referência　[R$ 120,00]　[Salvar]</div>
+            </div>
+            <div class="section">
+              <div class="label">Taxas de entrega</div>
+              <div class="mock-content">Centro　[R$ 5,00]<br>Areia　[R$ 8,00]　[Salvar]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Tudo na mesma página</h3>
+      <p>As três áreas aparecem juntas; é rápido ver pendências e valores, mas a página fica mais longa.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="tabs" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Administrador · seções separadas</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Aprovações (2)　|　Gás do Povo　|　Taxas de entrega</div>
+          <div class="section">
+            <div class="label">Aprovações</div>
+            <div class="mock-content">Novo usuário · email@example.com</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="mock-button">Aceitar como operador</button>
+              <button class="mock-button">Recusar</button>
+            </div>
+          </div>
+          <div class="placeholder">O conteúdo da seção escolhida aparece aqui</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Abas por assunto</h3>
+      <p>Cada seção abre separadamente; a tela fica mais organizada, e uma aba pode destacar solicitações pendentes.</p>
+    </div>
+  </div>
+</div>

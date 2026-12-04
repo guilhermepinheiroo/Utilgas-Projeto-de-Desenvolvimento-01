@@ -114,9 +114,21 @@ function ConteudoDetalhe({
                 <td className="pt-3 text-right">{formatarCentavos(venda.taxaEntregaCentavos)}</td>
               </tr>
             )}
+            {venda.pagamento === "gas_do_povo" && (
+              <tr>
+                <th scope="row" colSpan={3} className="pt-3 text-right font-medium text-sidebar">
+                  A receber da Caixa
+                </th>
+                <td className="pt-3 text-right font-semibold text-sidebar">
+                  {venda.valorCaixaCentavos === null
+                    ? "Sem valor registrado"
+                    : formatarCentavos(venda.valorCaixaCentavos)}
+                </td>
+              </tr>
+            )}
             <tr>
               <th scope="row" colSpan={3} className="pt-3 text-right font-medium">
-                Total
+                Total do cliente
               </th>
               <td className="pt-3 text-right text-base font-bold text-verde-painel">
                 {formatarCentavos(venda.totalCentavos)}

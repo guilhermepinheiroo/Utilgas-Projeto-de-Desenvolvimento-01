@@ -86,6 +86,10 @@ def loja(con):
         "insert into public.regioes (nome, taxa_entrega) values (%s, 8.00) returning id",
         f"Reg-{tag}",
     )
+    ids["preco_gdp"] = um(
+        "insert into public.precos_gas_do_povo (valor, vigente_desde)"
+        " values (100.00, current_date) returning id"
+    )
     # P13: preço 115, 10 cheios e 0 vazios | P45: preço 420, 5 cheios
     ids["p13"] = um(
         "insert into public.produtos (nome, categoria, preco, estoque_atual, controla_vazio)"
@@ -131,6 +135,7 @@ def loja(con):
         ([ids["cliente"], ids["outro_cliente"]], list(produtos)),
     )
     con.execute("delete from public.produtos where id = any(%s)", (list(produtos),))
+    con.execute("delete from public.precos_gas_do_povo where id = %s", (ids["preco_gdp"],))
     con.execute("delete from public.clientes where id = any(%s)", ([ids["cliente"], ids["outro_cliente"]],))
     con.execute("delete from public.regioes where id = %s", (ids["regiao"],))
 
@@ -197,6 +202,7 @@ def test_gas_do_povo_zera_gas_mantem_outros_itens_e_cobra_entrega(con, loja):
     assert float(res["venda"]["desconto"]) == 115
     assert float(res["venda"]["taxa_entrega"]) == 8
     assert float(res["venda"]["total"]) == 468
+    assert float(res["venda"]["valor_caixa"]) == 100
 
 
 def test_gas_do_povo_na_portaria_nao_cobra_taxa_de_entrega(con, loja):
@@ -212,6 +218,22 @@ def test_gas_do_povo_na_portaria_nao_cobra_taxa_de_entrega(con, loja):
     assert float(res["venda"]["subtotal"]) == 0
     assert float(res["venda"]["taxa_entrega"]) == 0
     assert float(res["venda"]["total"]) == 0
+    assert float(res["venda"]["valor_caixa"]) == 100
+
+
+def test_venda_em_regiao_inativa_e_bloqueada(con, loja):
+    con.execute("update public.regioes set ativo = false where id = %s", (loja["regiao"],))
+
+    erro = erro_de(
+        con,
+        "registrar_venda",
+        Jsonb(pedido(loja, [{"produto_id": loja["p13"], "quantidade": 1}])),
+        None,
+    )
+
+    assert erro == "UG422"
+    assert estoque(con, loja["p13"]) == (10, 0)
+    assert contar(con, "vendas", cliente_id=loja["cliente"]) == 0
 
 
 @pytest.mark.parametrize("product_key", ["p45", "kit"])

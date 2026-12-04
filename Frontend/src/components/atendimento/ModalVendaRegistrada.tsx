@@ -80,6 +80,14 @@ export function ModalVendaRegistrada({
           <p className="informacao-secundaria mt-3 text-neutral-500">
             {venda.cliente?.nome ?? cliente.nome} · {formaPagamento} · {enderecoTexto}
           </p>
+          {venda.pagamento === "gas_do_povo" && (
+            <p className="informacao-secundaria mt-2 text-sidebar">
+              Total do cliente: {formatarCentavos(venda.totalCentavos)} · A receber da Caixa:{" "}
+              {venda.valorCaixaCentavos === null
+                ? "valor não disponível"
+                : formatarCentavos(venda.valorCaixaCentavos)}
+            </p>
+          )}
 
           <div className="mt-3 border-t border-neutral-300" />
 

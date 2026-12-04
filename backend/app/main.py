@@ -1,6 +1,7 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.admin.router import router as admin_router
 from app.auth.router import router as auth_router
 from app.clientes.router import router as clientes_router
 from app.core.auth import get_current_user
@@ -8,6 +9,7 @@ from app.core.config import settings
 from app.dashboard.router import router as dashboard_router
 from app.entregas.router import entregadores_router, regioes_router
 from app.entregas.router import router as entregas_router
+from app.gas_do_povo.router import consulta_router as gas_do_povo_consulta_router
 from app.gas_do_povo.router import router as gas_do_povo_router
 from app.pagamentos.router import bandeiras_router, maquininhas_router
 from app.produtos.router import estoque_router
@@ -57,5 +59,7 @@ for r in (
     bandeiras_router,
     dashboard_router,
     gas_do_povo_router,
+    gas_do_povo_consulta_router,
+    admin_router,
 ):
     app.include_router(r, dependencies=protegido)
